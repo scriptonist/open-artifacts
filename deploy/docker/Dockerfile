@@ -14,7 +14,6 @@ COPY packages/adapter-db-sql/package.json packages/adapter-db-sql/
 COPY packages/adapter-compiler/package.json packages/adapter-compiler/
 COPY packages/adapter-auth/package.json packages/adapter-auth/
 COPY packages/sdk/package.json packages/sdk/
-COPY packages/cli/package.json packages/cli/
 COPY packages/mcp/package.json packages/mcp/
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/

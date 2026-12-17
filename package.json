@@ -12,6 +12,9 @@
   "scripts": {
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
+    "cli:build": "cargo build --manifest-path cli/Cargo.toml --bin oa",
+    "cli:test": "cargo test --manifest-path cli/Cargo.toml --workspace",
+    "cli:check": "cargo fmt --manifest-path cli/Cargo.toml --all -- --check && cargo clippy --manifest-path cli/Cargo.toml --workspace --all-targets -- -D warnings && cargo test --manifest-path cli/Cargo.toml --workspace",
     "dev": "pnpm --filter @open-artifacts/server dev",
     "dev:web": "pnpm --filter @open-artifacts/web dev",
     "test": "vitest run",

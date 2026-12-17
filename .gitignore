@@ -1,6 +1,7 @@
 node_modules/
 dist/
 build/
+cli/target/
 .turbo/
 .data/
 coverage/

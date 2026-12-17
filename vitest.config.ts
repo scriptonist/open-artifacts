@@ -14,7 +14,6 @@ export default defineConfig({
       "@open-artifacts/adapter-compiler": path.join(root, "packages/adapter-compiler/src/index.ts"),
       "@open-artifacts/adapter-auth": path.join(root, "packages/adapter-auth/src/index.ts"),
       "@open-artifacts/sdk": path.join(root, "packages/sdk/src/index.ts"),
-      "@open-artifacts/cli": path.join(root, "packages/cli/src/index.ts"),
       "@open-artifacts/mcp": path.join(root, "packages/mcp/src/index.ts"),
       "@open-artifacts/server": path.join(root, "apps/server/src/index.ts"),
       "@modelcontextprotocol/sdk/client/index.js": path.join(

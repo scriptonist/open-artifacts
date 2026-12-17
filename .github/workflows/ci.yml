@@ -6,10 +6,38 @@ on:
   pull_request:
 
 jobs:
+  rust-cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: cli -> target
+
+      - name: Rust Format Check
+        run: cargo fmt --manifest-path cli/Cargo.toml --all -- --check
+
+      - name: Rust Clippy (-D warnings)
+        run: cargo clippy --manifest-path cli/Cargo.toml --workspace --all-targets -- -D warnings
+
+      - name: Rust Unit, Property (proptest), Wiremock & Black-Box CLI Tests
+        run: cargo test --manifest-path cli/Cargo.toml --workspace
+
   verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: cli -> target
 
       - uses: pnpm/action-setup@v4
         with:
@@ -20,7 +48,7 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      - name: Install dependencies
+      - name: Install workspace dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Formal Verification (Quint tests & invariant simulation)
@@ -28,10 +56,11 @@ jobs:
           pnpm run formal:test
           pnpm run formal:check
 
-      - name: Build & Typecheck
+      - name: Build & Typecheck (TypeScript + Rust oa CLI)
         run: |
           pnpm run build
           pnpm run typecheck
+          cargo build --manifest-path cli/Cargo.toml --bin oa
 
       - name: Unit & Stateful Property-Based Tests
         run: |
@@ -41,7 +70,7 @@ jobs:
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: Full Behavioral E2E Suites (Formats, Versioning, Auth/OIDC, Sandbox XSS, CLI, MCP)
+      - name: Full Behavioral E2E Suites (Formats, Versioning, Auth/OIDC, Sandbox XSS, Rust CLI, MCP)
         run: pnpm run test:e2e
 
       - name: Build Production OCI Container Image

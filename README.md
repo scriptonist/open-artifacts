@@ -6,7 +6,7 @@ An open-source, self-hostable, **cloud-agnostic** equivalent to Claude Artifacts
 
 - **5 Rich Artifact Formats:** Interactive single/multi-file `html`, server-compiled `react` (`.tsx`/`.jsx` in an isolated `esbuild` worker), `markdown` (GFM + KaTeX + Mermaid), `svg` (pan/zoom + background toggle), and `mermaid` (pan/zoom + SVG export).
 - **Cloud-Agnostic Effect `Layer` Architecture:** Zero vendor lock-in. Swap storage (`STORAGE_DRIVER=s3|fs` -> DigitalOcean Spaces, AWS S3, Cloudflare R2, MinIO, Backblaze B2, or local disk), database (`DB_DRIVER=postgres|sqlite`), and auth (`AUTH_MODE=local|oidc|hybrid`) purely via environment variables.
-- **First-Class Agent DX:** Typed REST API (OpenAPI 3.1), `oa` CLI (`@open-artifacts/cli`), MCP Server (`@open-artifacts/mcp`, stdio + Streamable HTTP), and a portable Agent Skill (`skills/open-artifacts/SKILL.md`).
+- **First-Class Agent DX:** Typed REST API (OpenAPI 3.1), fast standalone **Rust `oa` CLI** (`cli/crates/oa-cli`), MCP Server (`@open-artifacts/mcp`, stdio + Streamable HTTP), and a portable Agent Skill (`skills/open-artifacts/SKILL.md`).
 - **Defense-in-Depth Sandbox:** Dual-mode untrusted HTML/JS isolation via dedicated `PREVIEW_ORIGIN` or zero-DNS opaque-origin CSP sandbox iframes (strictly omitting `allow-same-origin`).
 - **Formally Verified & E2E Tested:** Executable **Quint** formal specifications (`spec/formal/access_control.qnt`, `spec/formal/publish_protocol.qnt`), `effect/FastCheck` stateful model-based property tests, and Playwright E2E behavioral & XSS penetration suites.
 
@@ -25,9 +25,10 @@ pnpm run dev
 ```bash
 pnpm run formal:test      # Executable Quint formal unit tests
 pnpm run formal:check     # 4,000 randomized formal invariant traces
+pnpm run cli:check        # Rust fmt, clippy (-D warnings), proptest, wiremock & CLI black-box tests
 pnpm run test:unit        # Domain & adapter conformance unit tests
 pnpm run test:property    # Effect FastCheck stateful model-based + path fuzzing
-pnpm run test:e2e         # API, CLI, MCP, OIDC, Playwright UI & XSS sandbox tests
+pnpm run test:e2e         # API, OIDC, Rust CLI, MCP, Playwright UI & XSS sandbox tests
 ```
 
 ## Documentation

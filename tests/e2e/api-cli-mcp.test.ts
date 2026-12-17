@@ -1,4 +1,4 @@
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import * as fs from "node:fs/promises";
 import * as http from "node:http";
 import type { AddressInfo } from "node:net";
@@ -370,48 +370,134 @@ describe("E2E Behavioral Suites: API, Auth/OIDC, Versioning, Shares, CLI & MCP",
     expect(badReact.status).toBe(422);
   });
 
-  it("E2E-5A: drives the real `oa` CLI binary as a child process (login, push, version, share, list, revoke, delete)", async () => {
-    const cliBin = path.join(REPO_ROOT, "packages/cli/dist/bin.js");
+  it("E2E-5A: drives the real Rust `oa` CLI binary against the live server (login, whoami, doctor, dir/.gitignore push, stdin push, pull ZIP, share, revoke, delete, exit code 5)", async () => {
+    const cliBin = process.env.OA_BIN_PATH ?? path.join(REPO_ROOT, "cli/target/debug/oa");
     const cfgPath = path.join(tmpDir, "cli-config.json");
-    const sampleHtml = path.join(tmpDir, "cli-demo.html");
-    await fs.writeFile(sampleHtml, "<!doctype html><html><body><h1>CLI v1</h1></body></html>");
-
     const env = { ...process.env, OA_CONFIG_PATH: cfgPath };
+    delete (env as Record<string, string | undefined>).OA_API_URL;
+    delete (env as Record<string, string | undefined>).OA_API_KEY;
 
-    await execFileAsync("node", [cliBin, "login", "--url", running.baseUrl, "--key", fullApiKey], { env });
+    const runWithStdin = (args: string[], stdinText: string) =>
+      new Promise<{ code: number; stdout: string; stderr: string }>((resolve, reject) => {
+        const child = spawn(cliBin, args, { env });
+        let stdout = "";
+        let stderr = "";
+        child.stdout.on("data", (d) => (stdout += d.toString()));
+        child.stderr.on("data", (d) => (stderr += d.toString()));
+        child.on("error", reject);
+        child.on("close", (code) => resolve({ code: code ?? -1, stdout, stderr }));
+        child.stdin.write(stdinText);
+        child.stdin.end();
+      });
 
-    const push1 = await execFileAsync(
-      "node",
-      [cliBin, "push", sampleHtml, "--title", "CLI Artifact", "--visibility", "public", "--json"],
+    // 1. Login (verifies live against /api/v1/auth/me) + whoami + doctor
+    const loginOut = await execFileAsync(
+      cliBin,
+      ["login", "--url", running.baseUrl, "--key", fullApiKey, "--json"],
       { env }
     );
-    const p1 = JSON.parse(push1.stdout) as { artifact: { id: string; slug: string }; version: { versionNumber: number } };
+    expect(JSON.parse(loginOut.stdout).saved).toBe(true);
+
+    const whoamiOut = await execFileAsync(cliBin, ["whoami", "--json"], { env });
+    expect(JSON.parse(whoamiOut.stdout).authenticated).toBe(true);
+
+    const doctorOut = await execFileAsync(cliBin, ["doctor", "--json"], { env });
+    expect(JSON.parse(doctorOut.stdout).ok).toBe(true);
+
+    // 2. Push directory respecting .gitignore
+    const bundleDir = path.join(tmpDir, "rust-cli-bundle");
+    await fs.mkdir(bundleDir, { recursive: true });
+    await fs.writeFile(path.join(bundleDir, ".gitignore"), "secret.txt\n");
+    await fs.writeFile(
+      path.join(bundleDir, "index.html"),
+      "<!doctype html><html><body><h1>Rust CLI v1</h1></body></html>"
+    );
+    await fs.writeFile(path.join(bundleDir, "secret.txt"), "DO_NOT_UPLOAD");
+
+    const push1 = await execFileAsync(
+      cliBin,
+      ["push", bundleDir, "--title", "Rust CLI Artifact", "--visibility", "public", "--json"],
+      { env }
+    );
+    const p1 = JSON.parse(push1.stdout) as {
+      artifact: { id: string; slug: string };
+      version: { versionNumber: number };
+    };
     expect(p1.version.versionNumber).toBe(1);
 
-    await fs.writeFile(sampleHtml, "<!doctype html><html><body><h1>CLI v2</h1></body></html>");
+    // Push v2
+    await fs.writeFile(
+      path.join(bundleDir, "index.html"),
+      "<!doctype html><html><body><h1>Rust CLI v2</h1></body></html>"
+    );
     const push2 = await execFileAsync(
-      "node",
-      [cliBin, "push", sampleHtml, "--artifact", p1.artifact.id, "--json"],
+      cliBin,
+      ["push", bundleDir, "--artifact", p1.artifact.id, "--json"],
       { env }
     );
     const p2 = JSON.parse(push2.stdout) as { version: { versionNumber: number } };
     expect(p2.version.versionNumber).toBe(2);
 
-    const shareOut = await execFileAsync(
-      "node",
-      [cliBin, "share", p1.artifact.id, "--pin", "1", "--expires", "7d", "--json"],
+    // 3. Pull v1 ZIP and verify .gitignore excluded secret.txt and index.html matches v1 byte-for-byte
+    const pullDir = path.join(tmpDir, "pulled-v1");
+    const pullOut = await execFileAsync(
+      cliBin,
+      ["pull", p1.artifact.id, "--version", "1", "--out", pullDir, "--json"],
       { env }
     );
-    const sh = JSON.parse(shareOut.stdout) as { share: { id: string; pinnedVersion: number }; shareUrl: string };
+    const pulled = JSON.parse(pullOut.stdout) as { files: string[]; version: number };
+    expect(pulled.version).toBe(1);
+    expect(pulled.files).toContain("index.html");
+    expect(pulled.files).not.toContain("secret.txt");
+    expect(await fs.readFile(path.join(pullDir, "index.html"), "utf8")).toContain("Rust CLI v1");
+
+    // 4. Pipe Mermaid diagram directly via stdin (`oa push -`)
+    const stdinPush = await runWithStdin(
+      ["push", "-", "--format", "mermaid", "--title", "Stdin Mermaid", "--json"],
+      "flowchart LR\n  RustCLI --> Registry\n"
+    );
+    expect(stdinPush.code).toBe(0);
+    const stdinArt = JSON.parse(stdinPush.stdout) as {
+      artifact: { id: string; format: string };
+    };
+    expect(stdinArt.artifact.format).toBe("mermaid");
+
+    // 5. Disallowed React import via stdin -> MUST exit with documented code 5 (CompileError)
+    const badReact = await runWithStdin(
+      ["push", "-", "--format", "react", "--title", "Bad React", "--json"],
+      'import fs from "node:fs"; export default () => <div>{String(fs.readFileSync)}</div>;'
+    );
+    expect(badReact.code).toBe(5);
+    expect(badReact.stderr).toContain("Disallowed Node.js built-in");
+
+    // 6. Share, list shares, list artifacts, revoke, and delete
+    const shareOut = await execFileAsync(
+      cliBin,
+      ["share", p1.artifact.id, "--pin", "1", "--expires", "7d", "--passcode", "rust1234", "--json"],
+      { env }
+    );
+    const sh = JSON.parse(shareOut.stdout) as {
+      share: { id: string; pinnedVersion: number; hasPasscode: boolean };
+      shareUrl: string;
+    };
     expect(sh.share.pinnedVersion).toBe(1);
+    expect(sh.share.hasPasscode).toBe(true);
     expect(sh.shareUrl).toContain("/s/");
 
-    const listOut = await execFileAsync("node", [cliBin, "list", "--json"], { env });
+    const sharesList = await execFileAsync(cliBin, ["shares", p1.artifact.id, "--json"], { env });
+    expect(
+      (JSON.parse(sharesList.stdout) as { shares: Array<{ id: string }> }).shares.some(
+        (s) => s.id === sh.share.id
+      )
+    ).toBe(true);
+
+    const listOut = await execFileAsync(cliBin, ["list", "--json"], { env });
     const listed = JSON.parse(listOut.stdout) as { artifacts: Array<{ id: string }> };
     expect(listed.artifacts.some((a) => a.id === p1.artifact.id)).toBe(true);
 
-    await execFileAsync("node", [cliBin, "revoke", p1.artifact.id, sh.share.id], { env });
-    await execFileAsync("node", [cliBin, "delete", p1.artifact.id], { env });
+    await execFileAsync(cliBin, ["revoke", p1.artifact.id, sh.share.id], { env });
+    await execFileAsync(cliBin, ["delete", p1.artifact.id, "--yes"], { env });
+    await execFileAsync(cliBin, ["delete", stdinArt.artifact.id, "--yes"], { env });
   });
 
   it("E2E-5B: drives the real @open-artifacts/mcp server over stdio with all 7 MCP tools", async () => {
