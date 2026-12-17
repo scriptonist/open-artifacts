@@ -1,0 +1,23 @@
+{
+  "name": "@open-artifacts/server",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "tsx watch src/main.ts",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@effect/platform": "^0.94.0",
+    "@effect/platform-node": "^0.104.0",
+    "@open-artifacts/adapter-auth": "workspace:*",
+    "@open-artifacts/adapter-compiler": "workspace:*",
+    "@open-artifacts/adapter-db-sql": "workspace:*",
+    "@open-artifacts/adapter-storage-fs": "workspace:*",
+    "@open-artifacts/adapter-storage-s3": "workspace:*",
+    "@open-artifacts/core": "workspace:*",
+    "@open-artifacts/domain": "workspace:*",
+    "effect": "3.22.6"
+  }
+}

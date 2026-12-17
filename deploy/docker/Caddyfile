@@ -1,0 +1,8 @@
+# Replace with your real control-plane and isolated preview domains
+artifacts.example.com {
+    reverse_proxy open-artifacts:3000
+}
+
+preview.artifacts.example.com {
+    reverse_proxy open-artifacts:3000
+}

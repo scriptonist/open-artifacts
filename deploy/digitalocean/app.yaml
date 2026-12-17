@@ -1,0 +1,62 @@
+# DigitalOcean App Platform Specification
+# Deploy with: doctl apps create --spec deploy/digitalocean/app.yaml
+name: open-artifacts
+region: nyc
+
+services:
+  - name: registry
+    dockerfile_path: deploy/docker/Dockerfile
+    source_dir: /
+    http_port: 3000
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-1gb
+    health_check:
+      http_path: /readyz
+      initial_delay_seconds: 10
+      period_seconds: 15
+      timeout_seconds: 5
+    envs:
+      - key: PUBLIC_BASE_URL
+        value: ${APP_URL}
+      - key: PREVIEW_ORIGIN
+        value: "" # Set to https://preview.yourdomain.com when custom domains are attached
+      - key: SESSION_SECRET
+        type: SECRET
+        value: REPLACE_WITH_32_BYTE_HEX
+      - key: PREVIEW_SIGNING_SECRET
+        type: SECRET
+        value: REPLACE_WITH_32_BYTE_HEX
+      - key: DB_DRIVER
+        value: postgres
+      - key: DATABASE_URL
+        value: ${db.DATABASE_URL}
+      # DigitalOcean Spaces (S3-compatible) — swap endpoint/region/bucket for AWS S3, Cloudflare R2, or Backblaze B2
+      - key: STORAGE_DRIVER
+        value: s3
+      - key: S3_ENDPOINT
+        value: https://nyc3.digitaloceanspaces.com
+      - key: S3_REGION
+        value: nyc3
+      - key: S3_BUCKET
+        value: open-artifacts-bucket
+      - key: S3_ACCESS_KEY_ID
+        type: SECRET
+        value: REPLACE_WITH_SPACES_KEY
+      - key: S3_SECRET_ACCESS_KEY
+        type: SECRET
+        value: REPLACE_WITH_SPACES_SECRET
+      - key: S3_FORCE_PATH_STYLE
+        value: "false"
+      - key: AUTH_MODE
+        value: local
+      - key: BOOTSTRAP_OWNER_EMAIL
+        value: you@example.com
+      - key: BOOTSTRAP_OWNER_PASSWORD
+        type: SECRET
+        value: REPLACE_WITH_STRONG_PASSWORD
+
+databases:
+  - name: db
+    engine: PG
+    version: "17"
+    production: false

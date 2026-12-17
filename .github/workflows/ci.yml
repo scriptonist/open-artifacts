@@ -1,0 +1,48 @@
+name: CI & Formal Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.25.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Formal Verification (Quint tests & invariant simulation)
+        run: |
+          pnpm run formal:test
+          pnpm run formal:check
+
+      - name: Build & Typecheck
+        run: |
+          pnpm run build
+          pnpm run typecheck
+
+      - name: Unit & Stateful Property-Based Tests
+        run: |
+          pnpm run test:unit
+          pnpm run test:property
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Full Behavioral E2E Suites (Formats, Versioning, Auth/OIDC, Sandbox XSS, CLI, MCP)
+        run: pnpm run test:e2e
+
+      - name: Build Production OCI Container Image
+        run: docker build -f deploy/docker/Dockerfile -t open-artifacts:ci .

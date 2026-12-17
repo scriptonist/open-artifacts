@@ -1,0 +1,21 @@
+{
+  "name": "@open-artifacts/adapter-storage-s3",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.800.0",
+    "@open-artifacts/core": "workspace:*",
+    "@open-artifacts/domain": "workspace:*",
+    "effect": "3.22.6"
+  }
+}

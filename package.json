@@ -1,0 +1,36 @@
+{
+  "name": "open-artifacts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Open-source, self-hostable, cloud-agnostic artifact registry for personal coding agents built with Effect-TS",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.25.1",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "dev": "pnpm --filter @open-artifacts/server dev",
+    "dev:web": "pnpm --filter @open-artifacts/web dev",
+    "test": "vitest run",
+    "test:unit": "vitest run packages/",
+    "test:property": "vitest run tests/property/",
+    "test:e2e": "vitest run tests/e2e/api-cli-mcp.test.ts && playwright test",
+    "formal:check": "quint typecheck spec/formal/access_control.qnt && quint typecheck spec/formal/publish_protocol.qnt && quint run --backend=typescript spec/formal/access_control.qnt --invariant=allInvariants --max-samples=2000 --max-steps=25 && quint run --backend=typescript spec/formal/publish_protocol.qnt --invariant=allInvariants --max-samples=2000 --max-steps=25",
+    "formal:test": "quint test --backend=typescript spec/formal/access_control.qnt && quint test --backend=typescript spec/formal/publish_protocol.qnt",
+    "formal:verify": "quint verify spec/formal/access_control.qnt --invariant=allInvariants --max-steps=10 && quint verify spec/formal/publish_protocol.qnt --invariant=allInvariants --max-steps=10"
+  },
+  "devDependencies": {
+    "@effect/vitest": "0.27.0",
+    "@informalsystems/quint": "^0.31.0",
+    "@playwright/test": "^1.52.0",
+    "@types/node": "^22.15.0",
+    "effect": "3.22.6",
+    "tsx": "^4.19.4",
+    "turbo": "^2.5.4",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.4"
+  }
+}

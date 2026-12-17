@@ -1,0 +1,9 @@
+packages:
+  - "packages/*"
+  - "apps/*"
+
+allowBuilds:
+  esbuild: true
+  "@parcel/watcher": false
+  msgpackr-extract: false
+  protobufjs: false
