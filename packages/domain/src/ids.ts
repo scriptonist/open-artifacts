@@ -60,15 +60,15 @@ export function normalizeSafeRelativePath(raw: string): string | null {
   if (lowered.includes("%2e") || lowered.includes("%2f") || lowered.includes("%5c")) {
     return null;
   }
-  // Reject leading slash or Windows drive prefix (e.g. C:foo)
-  if (raw.startsWith("/") || /^[a-zA-Z]:/.test(raw)) return null;
-
-  // Strip optional leading "./"
+  // Strip optional leading "./" before checking leading slash or Windows drive prefix
   let cleaned = raw;
   while (cleaned.startsWith("./")) {
     cleaned = cleaned.slice(2);
   }
   if (cleaned.length === 0 || cleaned.endsWith("/")) return null;
+
+  // Reject leading slash or Windows drive prefix (e.g. C:foo or ./C:foo)
+  if (cleaned.startsWith("/") || /^[a-zA-Z]:/.test(cleaned)) return null;
 
   const segments = cleaned.split("/");
   for (const seg of segments) {

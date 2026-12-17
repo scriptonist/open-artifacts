@@ -16,19 +16,15 @@ pub fn normalize_safe_relative_path(raw: &str) -> Option<String> {
     if lowered.contains("%2e") || lowered.contains("%2f") || lowered.contains("%5c") {
         return None;
     }
-    if raw.starts_with('/') {
-        return None;
-    }
-    let bytes = raw.as_bytes();
-    if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
-        return None;
-    }
-
     let mut cleaned = raw;
     while let Some(rest) = cleaned.strip_prefix("./") {
         cleaned = rest;
     }
-    if cleaned.is_empty() || cleaned.ends_with('/') {
+    if cleaned.is_empty() || cleaned.ends_with('/') || cleaned.starts_with('/') {
+        return None;
+    }
+    let bytes = cleaned.as_bytes();
+    if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
         return None;
     }
 
@@ -74,6 +70,9 @@ mod tests {
             ".. ",
             "a\\b.js",
             "C:foo.html",
+            "./A:",
+            "./C:foo.html",
+            "././C:/windows",
             "foo%2e%2e/bar",
             "foo%2fbar",
             "index.html\0.png",
