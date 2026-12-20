@@ -1,0 +1,17 @@
+.git
+.github
+.turbo
+**/.turbo
+node_modules
+**/node_modules
+apps/server/.data
+**/dist
+cli/target
+test-results
+playwright-report
+.env
+.env.*
+*.log
+*.db
+*.db-wal
+*.db-shm

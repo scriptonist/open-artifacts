@@ -195,6 +195,22 @@ const STATIC_MIME: Record<string, string> = {
   ".json": "application/json; charset=utf-8"
 };
 
+export function resolveClientIp(req: http.IncomingMessage, trustProxy: boolean): string {
+  if (trustProxy) {
+    const xff = req.headers["x-forwarded-for"];
+    const raw = Array.isArray(xff) ? xff[xff.length - 1] : xff;
+    if (raw) {
+      const entries = raw
+        .split(",")
+        .map((part) => part.trim())
+        .filter((part) => part.length > 0);
+      const rightmost = entries[entries.length - 1];
+      if (rightmost) return rightmost;
+    }
+  }
+  return req.socket.remoteAddress ?? "unknown";
+}
+
 export interface RunningOpenArtifactsServer {
   readonly server: http.Server;
   readonly port: number;
@@ -292,7 +308,7 @@ export async function startOpenArtifactsServer(
       const rawUrl = req.url ?? "/";
       const parsedUrl = new URL(rawUrl, `http://${req.headers.host ?? "localhost"}`);
       const pathname = parsedUrl.pathname;
-      const clientIp = req.socket.remoteAddress ?? "unknown";
+      const clientIp = resolveClientIp(req, Boolean(cfg.trustProxy));
 
       // Basic CORS for API/preview usage when PREVIEW_ORIGIN or cross-origin CLI/browser calls happen
       if (method === "OPTIONS") {

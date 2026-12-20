@@ -38,6 +38,7 @@ export interface ServerAppConfig {
   readonly compilerTimeoutMs: number;
   readonly previewTokenTtlSeconds: number;
   readonly webDistDir: string;
+  readonly trustProxy?: boolean;
 }
 
 const defaultWebDistDir = () => {
@@ -137,6 +138,7 @@ export const loadServerConfig = Effect.gen(function* () {
   const webDistDir = yield* Config.string("WEB_DIST_DIR").pipe(
     Config.withDefault(defaultWebDistDir())
   );
+  const trustProxy = yield* Config.boolean("TRUST_PROXY").pipe(Config.withDefault(false));
 
   const cfg: ServerAppConfig = {
     host,
@@ -159,7 +161,8 @@ export const loadServerConfig = Effect.gen(function* () {
     maxFilesPerBundle,
     compilerTimeoutMs,
     previewTokenTtlSeconds,
-    webDistDir
+    webDistDir,
+    trustProxy
   };
   return cfg;
 });
