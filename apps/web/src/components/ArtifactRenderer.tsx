@@ -1,3 +1,4 @@
+import DOMPurify from "dompurify";
 import hljs from "highlight.js";
 import katex from "katex";
 import { Download, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
@@ -60,7 +61,22 @@ function MarkdownViewer({ content }: { content: string }) {
           : hljs.highlightAuto(text).value;
       return `<pre><code class="hljs">${highlighted}</code></pre>`;
     };
-    return marked.parse(withMath, { renderer }) as string;
+    const rawHtml = marked.parse(withMath, { renderer }) as string;
+    return DOMPurify.sanitize(rawHtml, {
+      USE_PROFILES: { html: true, svg: true, svgFilters: true, mathMl: true },
+      FORBID_TAGS: [
+        "script",
+        "style",
+        "iframe",
+        "object",
+        "embed",
+        "form",
+        "input",
+        "textarea",
+        "button",
+        "foreignObject"
+      ]
+    });
   }, [content]);
 
   useEffect(() => {
@@ -160,6 +176,14 @@ function MermaidViewer({ content }: { content: string }) {
 function SvgViewer({ content }: { content: string }) {
   const [zoom, setZoom] = useState(1);
   const [bg, setBg] = useState<"checker" | "dark" | "light">("checker");
+  const sanitizedSvg = useMemo(
+    () =>
+      DOMPurify.sanitize(content, {
+        USE_PROFILES: { svg: true, svgFilters: true },
+        FORBID_TAGS: ["script", "foreignObject", "iframe", "object", "embed"]
+      }),
+    [content]
+  );
 
   const bgClass =
     bg === "checker" ? "checkerboard" : bg === "light" ? "bg-white" : "bg-zinc-950";
@@ -193,7 +217,7 @@ function SvgViewer({ content }: { content: string }) {
         <div
           style={{ transform: `scale(${zoom})`, transformOrigin: "center" }}
           className="transition-transform"
-          dangerouslySetInnerHTML={{ __html: content }}
+          dangerouslySetInnerHTML={{ __html: sanitizedSvg }}
         />
       </div>
     </div>

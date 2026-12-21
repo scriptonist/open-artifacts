@@ -195,6 +195,24 @@ const STATIC_MIME: Record<string, string> = {
   ".json": "application/json; charset=utf-8"
 };
 
+export function resolveAllowedCorsOrigin(
+  originHeader: string | undefined,
+  publicBaseUrl: string,
+  previewOrigin: string | null
+): string | null {
+  if (!originHeader) return null;
+  const allowed = new Set<string>();
+  for (const candidate of [publicBaseUrl, previewOrigin]) {
+    if (!candidate) continue;
+    try {
+      allowed.add(new URL(candidate).origin);
+    } catch {
+      // ignore invalid configured URL
+    }
+  }
+  return allowed.has(originHeader) ? originHeader : null;
+}
+
 export function resolveClientIp(req: http.IncomingMessage, trustProxy: boolean): string {
   if (trustProxy) {
     const xff = req.headers["x-forwarded-for"];
@@ -310,14 +328,23 @@ export async function startOpenArtifactsServer(
       const pathname = parsedUrl.pathname;
       const clientIp = resolveClientIp(req, Boolean(cfg.trustProxy));
 
-      // Basic CORS for API/preview usage when PREVIEW_ORIGIN or cross-origin CLI/browser calls happen
+      // Restrictive CORS preflight: only allow configured control-plane and preview origins
       if (method === "OPTIONS") {
-        res.writeHead(204, {
-          "Access-Control-Allow-Origin": req.headers.origin ?? "*",
+        const allowedOrigin = resolveAllowedCorsOrigin(
+          req.headers.origin,
+          runtimeCfg.publicBaseUrl,
+          runtimeCfg.previewOrigin
+        );
+        const corsHeaders: Record<string, string> = {
           "Access-Control-Allow-Methods": "GET,POST,PATCH,DELETE,OPTIONS",
           "Access-Control-Allow-Headers": "Authorization,Content-Type,X-Share-Token",
-          "Access-Control-Allow-Credentials": "true"
-        });
+          Vary: "Origin"
+        };
+        if (allowedOrigin) {
+          corsHeaders["Access-Control-Allow-Origin"] = allowedOrigin;
+          corsHeaders["Access-Control-Allow-Credentials"] = "true";
+        }
+        res.writeHead(204, corsHeaders);
         res.end();
         return;
       }

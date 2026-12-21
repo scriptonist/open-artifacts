@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "description": "Open-source, self-hostable, cloud-agnostic artifact registry for personal coding agents built with Effect-TS",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/scriptonist/open-artifacts.git"
+  },
   "type": "module",
   "packageManager": "pnpm@12.25.1",
   "engines": {
@@ -18,7 +22,7 @@
     "dev": "pnpm --filter @open-artifacts/server dev",
     "dev:web": "pnpm --filter @open-artifacts/web dev",
     "test": "vitest run",
-    "test:unit": "vitest run packages/",
+    "test:unit": "vitest run packages/ apps/server/",
     "test:property": "vitest run tests/property/",
     "test:e2e": "vitest run tests/e2e/api-cli-mcp.test.ts && playwright test",
     "formal:check": "quint typecheck spec/formal/access_control.qnt && quint typecheck spec/formal/publish_protocol.qnt && quint run --backend=typescript spec/formal/access_control.qnt --invariant=allInvariants --max-samples=2000 --max-steps=25 && quint run --backend=typescript spec/formal/publish_protocol.qnt --invariant=allInvariants --max-samples=2000 --max-steps=25",

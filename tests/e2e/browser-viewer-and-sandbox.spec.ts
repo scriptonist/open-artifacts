@@ -287,3 +287,72 @@ test("E2E-4: hostile HTML artifact is strictly isolated from owner session cooki
   expect(report.storageBlocked).toBe(true);
   expect(report.apiBlocked).toBe(true);
 });
+
+test("E2E-5: hostile SVG and Markdown artifacts are sanitized and cannot execute scripts in control-plane origin", async ({ page }) => {
+  // Login as owner so a real session cookie & localStorage sentinel are present
+  await page.goto(running.baseUrl);
+  await page.getByTestId("login-email").fill("owner@pw.local");
+  await page.getByTestId("login-password").fill("pw-password-123");
+  await page.getByTestId("login-submit").click();
+  await expect(page.getByTestId("new-artifact-btn")).toBeVisible();
+  await page.evaluate(() => localStorage.setItem("oa_secret_sentinel", "DO_NOT_LEAK"));
+
+  // 1. Hostile SVG artifact
+  const hostileSvg = await publish({
+    title: "Hostile SVG Probe",
+    format: "svg",
+    visibility: "public",
+    files: [
+      {
+        path: "evil.svg",
+        content: `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60" onload="window.__svgXss=1">
+          <script>window.__svgXss=2;</script>
+          <rect width="120" height="60" fill="#4f46e5"/>
+          <image href="x" onerror="window.__svgXss=3"/>
+          <foreignObject width="100" height="50"><img src="x" onerror="window.__svgXss=4" /></foreignObject>
+          <text x="10" y="35" fill="#fff">SAFE-SVG</text>
+        </svg>`
+      }
+    ]
+  });
+
+  await page.goto(hostileSvg.viewUrl);
+  await expect(page.getByTestId("svg-viewer")).toContainText("SAFE-SVG");
+  await page.waitForTimeout(200);
+  const svgXss = await page.evaluate(() => (window as unknown as { __svgXss?: number }).__svgXss ?? null);
+  expect(svgXss).toBeNull();
+  expect(await page.locator('[data-testid="svg-viewer"] script, [data-testid="svg-viewer"] foreignObject').count()).toBe(0);
+
+  // 2. Hostile Markdown artifact
+  const hostileMd = await publish({
+    title: "Hostile Markdown Probe",
+    format: "markdown",
+    visibility: "public",
+    files: [
+      {
+        path: "README.md",
+        content: `# Safe Heading
+
+<script>window.__mdXss = 1;</script>
+<img src="x" onerror="window.__mdXss = 2" />
+<iframe srcdoc="<script>parent.__mdXss = 3</script>"></iframe>
+
+[evil](javascript:window.__mdXss=4)
+`
+      }
+    ]
+  });
+
+  await page.goto(hostileMd.viewUrl);
+  await expect(page.getByTestId("markdown-viewer")).toContainText("Safe Heading");
+  await page.waitForTimeout(200);
+  const mdXss = await page.evaluate(() => (window as unknown as { __mdXss?: number }).__mdXss ?? null);
+  expect(mdXss).toBeNull();
+  expect(await page.locator('[data-testid="markdown-viewer"] script, [data-testid="markdown-viewer"] iframe').count()).toBe(0);
+  const links = page.locator('[data-testid="markdown-viewer"] a');
+  const linkCount = await links.count();
+  for (let i = 0; i < linkCount; i++) {
+    const href = await links.nth(i).getAttribute("href");
+    expect(href ?? "").not.toMatch(/^\s*javascript:/i);
+  }
+});

@@ -36,3 +36,8 @@ pnpm run test:e2e         # API, OIDC, Rust CLI, MCP, Playwright UI & XSS sandbo
 - [Architecture & Cloud Abstractions](docs/ARCHITECTURE.md)
 - [Deployment Guide (DigitalOcean, AWS, R2, Droplet, SQLite)](docs/DEPLOYMENT.md)
 - [Coding Agent Setup (`pi`, Claude Code, Codex)](docs/AGENT_SETUP.md)
+- [Security Policy](SECURITY.md)
+
+## License
+
+Licensed under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`). If you modify Open Artifacts and run it as a network service, you must make the modified source code available under the same license.

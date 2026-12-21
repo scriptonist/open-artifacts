@@ -52,12 +52,14 @@ oa completions zsh > ~/.zfunc/_oa
 
 ## 3. MCP Server Setup (Claude Code, Cursor, `pi` MCP)
 
+Build the workspace once (`pnpm install && pnpm run build`), then point your MCP client at the built stdio binary:
+
 ```json
 {
   "mcpServers": {
     "open-artifacts": {
-      "command": "npx",
-      "args": ["@open-artifacts/mcp"],
+      "command": "node",
+      "args": ["/path/to/open-artifacts/packages/mcp/dist/bin.js"],
       "env": {
         "OA_API_URL": "https://artifacts.yourdomain.com",
         "OA_API_KEY": "oa_live_..."

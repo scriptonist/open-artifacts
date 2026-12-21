@@ -8,8 +8,9 @@ services:
       PORT: 3000
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:3000}
       PREVIEW_ORIGIN: ${PREVIEW_ORIGIN:-}
-      SESSION_SECRET: ${SESSION_SECRET:-change-me-session-secret-32-bytes}
-      PREVIEW_SIGNING_SECRET: ${PREVIEW_SIGNING_SECRET:-change-me-preview-secret-32-bytes}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env (openssl rand -hex 32)}
+      PREVIEW_SIGNING_SECRET: ${PREVIEW_SIGNING_SECRET:?Set PREVIEW_SIGNING_SECRET in .env (openssl rand -hex 32)}
       # Swap to DO Spaces / AWS S3 / Cloudflare R2 by changing these env vars:
       STORAGE_DRIVER: ${STORAGE_DRIVER:-s3}
       S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
@@ -23,7 +24,7 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgres://artifacts:artifacts@postgres:5432/artifacts}
       AUTH_MODE: ${AUTH_MODE:-local}
       BOOTSTRAP_OWNER_EMAIL: ${BOOTSTRAP_OWNER_EMAIL:-admin@example.com}
-      BOOTSTRAP_OWNER_PASSWORD: ${BOOTSTRAP_OWNER_PASSWORD:-changeme123}
+      BOOTSTRAP_OWNER_PASSWORD: ${BOOTSTRAP_OWNER_PASSWORD:?Set BOOTSTRAP_OWNER_PASSWORD in .env}
     ports:
       - "3000:3000"
     depends_on:

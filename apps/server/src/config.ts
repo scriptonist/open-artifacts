@@ -46,6 +46,57 @@ const defaultWebDistDir = () => {
   return path.resolve(here, "../../web/dist");
 };
 
+const INSECURE_PLACEHOLDER_SECRETS = new Set([
+  "",
+  "changeme123",
+  "change-me-strong-password",
+  "replace-with-32-byte-random-hex",
+  "change-me-session-secret-32-bytes",
+  "change-me-preview-secret-32-bytes",
+  "REPLACE_WITH_32_BYTE_HEX",
+  "REPLACE_WITH_STRONG_PASSWORD"
+]);
+
+export function assertProductionConfigSafety(input: {
+  readonly nodeEnv: string | undefined;
+  readonly authMode: "local" | "oidc" | "hybrid";
+  readonly hasSessionSecret: boolean;
+  readonly sessionSecret: string;
+  readonly hasPreviewSigningSecret: boolean;
+  readonly previewSigningSecret: string;
+  readonly hasBootstrapPassword: boolean;
+  readonly bootstrapOwnerPassword: string;
+}): void {
+  if (input.nodeEnv !== "production") return;
+
+  const problems: string[] = [];
+  if (!input.hasSessionSecret || INSECURE_PLACEHOLDER_SECRETS.has(input.sessionSecret.trim())) {
+    problems.push("SESSION_SECRET must be set to a strong random value (e.g. `openssl rand -hex 32`)");
+  }
+  if (
+    !input.hasPreviewSigningSecret ||
+    INSECURE_PLACEHOLDER_SECRETS.has(input.previewSigningSecret.trim())
+  ) {
+    problems.push(
+      "PREVIEW_SIGNING_SECRET must be set to a strong random value (e.g. `openssl rand -hex 32`)"
+    );
+  }
+  if (
+    (input.authMode === "local" || input.authMode === "hybrid") &&
+    (!input.hasBootstrapPassword ||
+      INSECURE_PLACEHOLDER_SECRETS.has(input.bootstrapOwnerPassword.trim()))
+  ) {
+    problems.push(
+      "BOOTSTRAP_OWNER_PASSWORD must be set to a strong non-default password when AUTH_MODE is local or hybrid"
+    );
+  }
+  if (problems.length > 0) {
+    throw new Error(
+      `Refusing to start in NODE_ENV=production with insecure configuration:\n- ${problems.join("\n- ")}`
+    );
+  }
+}
+
 export const loadServerConfig = Effect.gen(function* () {
   const host = yield* Config.string("HOST").pipe(Config.withDefault("0.0.0.0"));
   const port = yield* Config.integer("PORT").pipe(Config.withDefault(3000));
@@ -55,12 +106,15 @@ export const loadServerConfig = Effect.gen(function* () {
   const previewOriginOpt = yield* Config.option(Config.string("PREVIEW_ORIGIN"));
   const previewOrigin = Option.getOrNull(previewOriginOpt)?.trim() || null;
 
-  const sessionSecret = yield* Config.string("SESSION_SECRET").pipe(
-    Config.withDefault(randomBytes(32).toString("hex"))
-  );
-  const previewSigningSecret = yield* Config.string("PREVIEW_SIGNING_SECRET").pipe(
-    Config.withDefault(randomBytes(32).toString("hex"))
-  );
+  const sessionSecretOpt = yield* Config.option(Config.string("SESSION_SECRET"));
+  const sessionSecret = Option.isSome(sessionSecretOpt) && sessionSecretOpt.value.trim().length > 0
+    ? sessionSecretOpt.value
+    : randomBytes(32).toString("hex");
+  const previewSigningSecretOpt = yield* Config.option(Config.string("PREVIEW_SIGNING_SECRET"));
+  const previewSigningSecret =
+    Option.isSome(previewSigningSecretOpt) && previewSigningSecretOpt.value.trim().length > 0
+      ? previewSigningSecretOpt.value
+      : randomBytes(32).toString("hex");
 
   const storageDriverRaw = yield* Config.string("STORAGE_DRIVER").pipe(Config.withDefault("fs"));
   const storageDriver: "fs" | "s3" = storageDriverRaw === "s3" ? "s3" : "fs";
@@ -102,9 +156,24 @@ export const loadServerConfig = Effect.gen(function* () {
   const bootstrapOwnerEmail = yield* Config.string("BOOTSTRAP_OWNER_EMAIL").pipe(
     Config.withDefault("admin@localhost")
   );
-  const bootstrapOwnerPassword = yield* Config.string("BOOTSTRAP_OWNER_PASSWORD").pipe(
-    Config.withDefault("changeme123")
-  );
+  const bootstrapOwnerPasswordOpt = yield* Config.option(Config.string("BOOTSTRAP_OWNER_PASSWORD"));
+  const bootstrapOwnerPassword =
+    Option.isSome(bootstrapOwnerPasswordOpt) && bootstrapOwnerPasswordOpt.value.trim().length > 0
+      ? bootstrapOwnerPasswordOpt.value
+      : "changeme123";
+
+  assertProductionConfigSafety({
+    nodeEnv: process.env.NODE_ENV,
+    authMode,
+    hasSessionSecret: Option.isSome(sessionSecretOpt) && sessionSecretOpt.value.trim().length > 0,
+    sessionSecret,
+    hasPreviewSigningSecret:
+      Option.isSome(previewSigningSecretOpt) && previewSigningSecretOpt.value.trim().length > 0,
+    previewSigningSecret,
+    hasBootstrapPassword:
+      Option.isSome(bootstrapOwnerPasswordOpt) && bootstrapOwnerPasswordOpt.value.trim().length > 0,
+    bootstrapOwnerPassword
+  });
 
   const oidcIssuerOpt = yield* Config.option(Config.string("OIDC_ISSUER_URL"));
   const oidcClientIdOpt = yield* Config.option(Config.string("OIDC_CLIENT_ID"));

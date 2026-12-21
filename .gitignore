@@ -9,5 +9,6 @@ playwright-report/
 test-results/
 *.tsbuildinfo
 .env
-.env.local
+.env.*
+!.env.example
 .DS_Store

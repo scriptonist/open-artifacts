@@ -1,6 +1,12 @@
 {
   "name": "@open-artifacts/mcp",
   "version": "0.1.0",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/scriptonist/open-artifacts.git",
+    "directory": "packages/mcp"
+  },
   "type": "module",
   "bin": {
     "open-artifacts-mcp": "./dist/bin.js"
