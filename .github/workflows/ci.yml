@@ -58,6 +58,7 @@ jobs:
 
       - name: Build & Typecheck (TypeScript + Rust oa CLI)
         run: |
+          pnpm run skills:check
           pnpm run build
           pnpm run typecheck
           cargo build --manifest-path cli/Cargo.toml --bin oa

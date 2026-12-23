@@ -1,5 +1,15 @@
 # Personal Coding Agent Setup
 
+## 0. One-line agent kickstart
+
+Paste this instruction into Claude Code, Codex, Cursor, `pi`, OpenCode, or another coding agent to have it install the skill, configure your client, and verify publishing:
+
+```text
+Install and set up Open Artifacts for me by following https://raw.githubusercontent.com/scriptonist/open-artifacts/main/skills/open-artifacts/references/setup.md
+```
+
+If you already have a running registry URL, append `and connect it to https://artifacts.yourdomain.com`.
+
 ## 1. Mint a Scoped API Key
 
 Sign in to your Open Artifacts dashboard -> **API Keys & Agents** -> create a key (e.g. `pi-agent`). Copy the `oa_live_...` key once.
@@ -71,4 +81,10 @@ Build the workspace once (`pnpm install && pnpm run build`), then point your MCP
 
 ## 4. Portable Agent Skill
 
-Copy `skills/open-artifacts/SKILL.md` into your agent's skills directory (e.g., `~/.agents/skills/open-artifacts/SKILL.md` or `.claude/skills/open-artifacts/SKILL.md`).
+Install the skill with `npx`:
+
+```bash
+npx skills add scriptonist/open-artifacts
+```
+
+Or copy the full `skills/open-artifacts/` directory (including `references/`) into your agent's skills directory, for example `~/.agents/skills/open-artifacts/`, `~/.claude/skills/open-artifacts/`, or `~/.cursor/skills/open-artifacts/`.

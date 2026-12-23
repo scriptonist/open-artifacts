@@ -185,6 +185,9 @@ export function DashboardPage({ config, me, onAuthChanged, onOpenArtifact }: Das
     await loadKeys();
   };
 
+  const agentKickstartPrompt = `Install and set up Open Artifacts for me by following https://raw.githubusercontent.com/scriptonist/open-artifacts/main/skills/open-artifacts/references/setup.md and connect it to ${config.publicBaseUrl}`;
+  const skillInstallCmd = "npx skills add scriptonist/open-artifacts";
+
   const copyText = (id: string, text: string) => {
     void navigator.clipboard?.writeText(text);
     setCopiedId(id);
@@ -449,14 +452,51 @@ export function DashboardPage({ config, me, onAuthChanged, onOpenArtifact }: Das
             </div>
 
             <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-semibold">Kick-start a Coding Agent</h2>
+                  <p className="text-xs text-zinc-400">
+                    Paste this line into Claude Code, Codex, Cursor, pi, or OpenCode to install the skill and connect to this registry.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  data-testid="copy-agent-prompt-btn"
+                  onClick={() => copyText("agent-prompt", agentKickstartPrompt)}
+                  className="flex shrink-0 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"
+                >
+                  {copiedId === "agent-prompt" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copiedId === "agent-prompt" ? "Copied" : "Copy prompt"}
+                </button>
+              </div>
+              <pre
+                data-testid="agent-kickstart-prompt"
+                className="overflow-x-auto rounded-lg bg-zinc-950 p-3 font-mono text-xs text-indigo-200 whitespace-pre-wrap break-words"
+              >
+                {agentKickstartPrompt}
+              </pre>
+              <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono text-xs text-zinc-300">
+                <code className="truncate">{skillInstallCmd}</code>
+                <button
+                  type="button"
+                  onClick={() => copyText("skill-cmd", skillInstallCmd)}
+                  className="flex shrink-0 items-center gap-1 rounded bg-zinc-800 px-2 py-1 text-zinc-200 hover:bg-zinc-700"
+                >
+                  {copiedId === "skill-cmd" ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                  {copiedId === "skill-cmd" ? "Copied" : "Copy"}
+                </button>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
               <h2 className="mb-2 text-base font-semibold">Quick Setup for Personal Coding Agents</h2>
               <pre className="overflow-x-auto rounded-lg bg-zinc-950 p-4 font-mono text-xs text-zinc-300">
 {`# CLI (pi / Codex / shell agents)
-oa login --url ${config.publicBaseUrl} --key oa_live_YOUR_KEY
+printf '%s' 'oa_live_YOUR_KEY' | oa login --url ${config.publicBaseUrl} --key-stdin
 oa push ./dashboard.html --title "My Dashboard" --visibility unlisted --json
 
-# MCP Server (Claude Code / Cursor / pi MCP)
-OA_API_URL=${config.publicBaseUrl} OA_API_KEY=oa_live_YOUR_KEY npx @open-artifacts/mcp`}
+# MCP Server (Claude Code, Cursor, or pi MCP, from a built repo checkout)
+OA_API_URL=${config.publicBaseUrl} OA_API_KEY=oa_live_YOUR_KEY node /path/to/open-artifacts/packages/mcp/dist/bin.js`}
               </pre>
             </div>
           </div>
